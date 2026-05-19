@@ -1,0 +1,2358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一周年纪念贺卡 💕</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  overflow: hidden; 
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: linear-gradient(135deg, #fef9f3 0%, #fdf6ee 100%);
+}
+
+#canvas-container {
+  width: 100vw;
+  height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+/* 加载动画 */
+#loading {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(135deg, #fef9f3 0%, #fdf6ee 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  transition: opacity 0.8s ease;
+}
+#loading.hidden { opacity: 0; pointer-events: none; }
+.loader-heart {
+  width: 60px; height: 60px;
+  position: relative;
+  animation: heartbeat 1s ease-in-out infinite;
+}
+.loader-heart::before, .loader-heart::after {
+  content: '';
+  position: absolute;
+  width: 30px; height: 48px;
+  background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+  border-radius: 30px 30px 0 0;
+}
+.loader-heart::before { left: 30px; transform: rotate(-45deg); transform-origin: 0 100%; }
+.loader-heart::after { left: 0; transform: rotate(45deg); transform-origin: 100% 100%; }
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+#loading p { margin-top: 30px; color: #c4a484; font-size: 16px; letter-spacing: 2px; }
+
+/* 封面 */
+#cover {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(145deg, #fff8f0 0%, #f5ebe0 50%, #e8d5c4 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 100;
+  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.8s ease;
+  perspective: 1500px;
+}
+#cover.opened {
+  transform: rotateY(-180deg) scale(0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+.cover-inner {
+  width: 400px; height: 560px;
+  background: linear-gradient(145deg, #fff8f0 0%, #f5ebe0 100%);
+  border-radius: 20px;
+  box-shadow: 
+    0 25px 80px rgba(139, 90, 43, 0.25),
+    0 10px 30px rgba(139, 90, 43, 0.15),
+    inset 0 1px 0 rgba(255,255,255,0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(139, 90, 43, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+.cover-inner::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #d4a574, #c9956c, #d4a574);
+}
+.cover-decoration {
+  position: absolute;
+  width: 200px; height: 200px;
+  border: 2px dashed rgba(212, 165, 116, 0.3);
+  border-radius: 50%;
+  animation: rotate 30s linear infinite;
+}
+.cover-decoration:nth-child(2) { width: 240px; height: 240px; animation-direction: reverse; }
+@keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.cover-emoji { font-size: 72px; margin-bottom: 30px; animation: float 3s ease-in-out infinite; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
+}
+.cover-title {
+  font-size: 36px;
+  color: #8b5a2b;
+  margin-bottom: 15px;
+  text-shadow: 0 2px 4px rgba(139, 90, 43, 0.1);
+  letter-spacing: 4px;
+}
+.cover-subtitle {
+  font-size: 18px;
+  color: #a08060;
+  letter-spacing: 3px;
+}
+.cover-hint {
+  position: absolute;
+  bottom: 40px;
+  color: #c4a484;
+  font-size: 14px;
+  letter-spacing: 2px;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+/* 场景提示 */
+#hint {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 248, 240, 0.95);
+  padding: 15px 30px;
+  border-radius: 30px;
+  color: #8b5a2b;
+  font-size: 14px;
+  box-shadow: 0 5px 25px rgba(139, 90, 43, 0.15);
+  border: 1px solid rgba(212, 165, 116, 0.3);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  z-index: 50;
+  text-align: center;
+}
+#hint.show { opacity: 1; }
+
+/* 交互提示 */
+#interactions-left {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: rgba(255, 248, 240, 0.95);
+  padding: 15px 20px;
+  border-radius: 15px;
+  box-shadow: 0 5px 25px rgba(139, 90, 43, 0.15);
+  border: 1px solid rgba(212, 165, 116, 0.3);
+  z-index: 50;
+  min-width: 180px;
+}
+#interactions-left h4 {
+  color: #8b5a2b;
+  font-size: 13px;
+  margin-bottom: 10px;
+  text-align: center;
+  letter-spacing: 1px;
+}
+.interaction-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  color: #a08060;
+  font-size: 12px;
+  border-bottom: 1px solid rgba(212, 165, 116, 0.2);
+}
+.interaction-item:last-child { border-bottom: none; }
+.interaction-item.completed { color: #7cb342; }
+.interaction-item .icon { font-size: 16px; }
+.interaction-item.completed .icon::after { content: '✓'; }
+
+/* 模态框 */
+#modal {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  backdrop-filter: blur(5px);
+}
+#modal.show { opacity: 1; pointer-events: auto; }
+.modal-content {
+  background: linear-gradient(145deg, #fff8f0 0%, #f5ebe0 100%);
+  border-radius: 25px;
+  padding: 40px;
+  max-width: 600px;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  transform: scale(0.9);
+  transition: transform 0.4s ease;
+  border: 1px solid rgba(212, 165, 116, 0.3);
+}
+#modal.show .modal-content { transform: scale(1); }
+.modal-image {
+  width: 100%;
+  max-width: 450px;
+  border-radius: 15px;
+  margin-bottom: 25px;
+  box-shadow: 0 10px 40px rgba(139, 90, 43, 0.2);
+}
+.modal-text {
+  color: #8b5a2b;
+  font-size: 16px;
+  line-height: 1.8;
+  letter-spacing: 1px;
+}
+.modal-close {
+  margin-top: 25px;
+  padding: 12px 35px;
+  background: linear-gradient(135deg, #d4a574 0%, #c9956c 100%);
+  border: none;
+  border-radius: 25px;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  letter-spacing: 2px;
+}
+.modal-close:hover {
+  transform: scale(1.05);
+  box-shadow: 0 5px 20px rgba(212, 165, 116, 0.4);
+}
+
+/* 祝福语页面 */
+#message-page {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(145deg, rgba(255,248,240,0.98) 0%, rgba(245,235,224,0.98) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 80;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+  backdrop-filter: blur(10px);
+}
+#message-page.show { opacity: 1; pointer-events: auto; }
+.message-card {
+  background: linear-gradient(145deg, #fff8f0 0%, #f5ebe0 100%);
+  border-radius: 30px;
+  padding: 50px 60px;
+  max-width: 700px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 
+    0 30px 100px rgba(139, 90, 43, 0.2),
+    0 0 0 1px rgba(212, 165, 116, 0.2);
+  text-align: center;
+  position: relative;
+}
+.message-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #d4a574, #c9956c, #d4a574);
+  border-radius: 30px 30px 0 0;
+}
+.message-to {
+  color: #c9956c;
+  font-size: 14px;
+  letter-spacing: 3px;
+  margin-bottom: 20px;
+}
+.message-title {
+  color: #8b5a2b;
+  font-size: 28px;
+  margin-bottom: 30px;
+  text-shadow: 0 2px 4px rgba(139, 90, 43, 0.1);
+}
+.message-body {
+  color: #6b5344;
+  font-size: 16px;
+  line-height: 2.2;
+  text-align: left;
+  letter-spacing: 1px;
+  margin-bottom: 30px;
+}
+.message-body p { margin-bottom: 20px; }
+.message-from {
+  color: #a08060;
+  font-size: 14px;
+  text-align: right;
+  letter-spacing: 2px;
+}
+.message-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: rgba(212, 165, 116, 0.2);
+  border: none;
+  color: #8b5a2b;
+  font-size: 20px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+.message-close:hover { background: rgba(212, 165, 116, 0.4); }
+
+/* 彩蛋 - 照片墙 */
+#easter-egg {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at center, #2a1f3d 0%, #1a1525 50%, #0f0a15 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 300;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+  overflow: hidden;
+  padding: 50px 20px 40px;
+  box-sizing: border-box;
+}
+#easter-egg.show { opacity: 1; pointer-events: auto; }
+
+/* 照片容器 - 3D透视空间 */
+.egg-photo-scene {
+  perspective: 1200px;
+  perspective-origin: center center;
+  width: 100%;
+  max-width: 900px;
+  height: calc(100vh - 200px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  transform-style: preserve-3d;
+}
+
+/* 照片网格 */
+.egg-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+  padding: 10px;
+  transform-style: preserve-3d;
+}
+
+/* 每张照片 */
+.egg-photo {
+  border-radius: 8px;
+  border: 2px solid rgba(255,200,220,0.3);
+  box-shadow: 
+    0 4px 15px rgba(0,0,0,0.3),
+    0 0 30px rgba(255,150,200,0.15);
+  cursor: pointer;
+  object-fit: cover;
+  width: 100%;
+  height: 150px;
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transform-style: preserve-3d;
+  opacity: 0;
+  transform: translateZ(0px) scale(0.3) rotateY(0deg);
+}
+
+/* 照片飞入动画 */
+@keyframes photoFlyIn {
+  0% {
+    opacity: 0;
+    transform: translateZ(-200px) scale(0.1) rotateY(calc(var(--rot-dir, 1) * 180deg));
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateZ(0px) scale(1) rotateY(0deg);
+  }
+}
+
+/* 照片轻微浮动动画 */
+@keyframes photoFloat {
+  0%, 100% {
+    transform: translateZ(0px) scale(1);
+  }
+  50% {
+    transform: translateZ(8px) scale(1.02);
+  }
+}
+.egg-photo:hover {
+  transform: translateZ(50px) scale(1.2) rotateY(5deg) !important;
+  box-shadow: 
+    0 15px 40px rgba(0,0,0,0.4),
+    0 0 50px rgba(255,100,150,0.4);
+  border-color: rgba(255,180,210,0.8);
+  z-index: 10;
+}
+
+/* 飘落装饰 */
+.egg-float-deco {
+  position: absolute;
+  font-size: 20px;
+  opacity: 0;
+  pointer-events: none;
+  animation: floatDown linear forwards;
+  filter: drop-shadow(0 0 10px rgba(255,150,200,0.5));
+}
+@keyframes floatDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-50px) rotate(0deg) scale(0.5);
+  }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translateY(100vh) rotate(360deg) scale(1);
+  }
+}
+
+/* 中心爱心动画 */
+.egg-heart {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 60px;
+  animation: heartBeat 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px rgba(255,100,150,0.8));
+  z-index: 5;
+}
+@keyframes heartBeat {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  15% { transform: translate(-50%, -50%) scale(1.3); }
+  30% { transform: translate(-50%, -50%) scale(1); }
+  45% { transform: translate(-50%, -50%) scale(1.2); }
+  60% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* 标题装饰线 */
+.egg-title-line {
+  position: relative;
+  display: inline-block;
+  padding: 0 40px;
+}
+.egg-title-line::before,
+.egg-title-line::after {
+  content: '✨';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  animation: twinkle 2s ease-in-out infinite;
+}
+.egg-title-line::before { left: 5px; }
+.egg-title-line::after { right: 5px; animation-delay: 1s; }
+@keyframes twinkle {
+  0%, 100% { opacity: 0.4; transform: translateY(-50%) scale(0.8); }
+  50% { opacity: 1; transform: translateY(-50%) scale(1.2); }
+}
+
+/* 底部渐变遮罩 */
+.egg-bottom-fade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
+  background: linear-gradient(transparent, #1a1525);
+  pointer-events: none;
+}
+#easter-egg-title {
+  color: #fff;
+  font-size: 22px;
+  margin-top: 25px;
+  text-shadow: 0 0 20px rgba(255, 182, 193, 0.8);
+  letter-spacing: 5px;
+  animation: eggPulse 2s ease-in-out infinite;
+}
+@keyframes eggPulse {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+#easter-egg-subtitle {
+  color: rgba(255, 200, 210, 0.6);
+  font-size: 13px;
+  margin-top: 12px;
+  letter-spacing: 2px;
+}
+
+/* 照片球体页面 */
+#sphere-page {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(145deg, rgba(20,20,30,0.98) 0%, rgba(40,40,60,0.98) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 250;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+#sphere-page.show { opacity: 1; pointer-events: auto; }
+.sphere-header {
+  color: #fff;
+  font-size: 24px;
+  margin-bottom: 20px;
+  letter-spacing: 5px;
+  text-shadow: 0 0 20px rgba(255, 182, 193, 0.5);
+}
+.sphere-progress {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  margin-bottom: 20px;
+  letter-spacing: 2px;
+}
+.sphere-instruction {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  margin-top: 15px;
+  letter-spacing: 1px;
+}
+#sphere-canvas {
+  border-radius: 50%;
+  box-shadow: 0 0 80px rgba(255, 182, 193, 0.3);
+}
+.sphere-back {
+  position: absolute;
+  bottom: 40px;
+  padding: 12px 30px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 25px;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  letter-spacing: 2px;
+}
+.sphere-back:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.05);
+}
+
+/* 球体图片查看器 */
+#sphere-viewer {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 260;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+#sphere-viewer.show { opacity: 1; pointer-events: auto; }
+#sphere-viewer img {
+  max-width: 85vw;
+  max-height: 85vh;
+  border-radius: 15px;
+  box-shadow: 0 0 60px rgba(255, 182, 193, 0.4);
+  animation: viewerIn 0.4s ease;
+}
+@keyframes viewerIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+#sphere-viewer-close {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  width: 50px; height: 50px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+#sphere-viewer-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: rotate(90deg);
+}
+
+/* 粒子效果 */
+.particles {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 150;
+}
+.particle {
+  position: absolute;
+  font-size: 20px;
+  animation: particleFall linear forwards;
+}
+@keyframes particleFall {
+  to { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+}
+
+/* 地球按钮 */
+#globe-btn {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+  transition: all 0.3s ease;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#globe-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 12px 40px rgba(102, 126, 234, 0.5);
+}
+#globe-btn::after {
+  content: '✨';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  font-size: 14px;
+  animation: sparkle 2s ease-in-out infinite;
+}
+@keyframes sparkle {
+  0%, 100% { opacity: 0.5; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="loader-heart"></div>
+  <p>正在打开这份爱意...</p>
+</div>
+
+<div id="cover">
+  <div class="cover-inner">
+    <div class="cover-decoration"></div>
+    <div class="cover-decoration"></div>
+    <div class="cover-emoji">💕</div>
+    <div class="cover-title">一周年</div>
+    <div class="cover-subtitle">纪念贺卡</div>
+    <div class="cover-hint">点击打开</div>
+  </div>
+</div>
+
+<div id="hint">🖱️ 拖拽旋转视角 | 点击物品互动</div>
+
+<div id="interactions-left">
+  <h4>✨ 待探索 ✨</h4>
+  <div class="interaction-item" id="int-cat"><span class="icon">🐱</span> 床上的小猫</div>
+  <div class="interaction-item" id="int-frame"><span class="icon">🖼️</span> 床头柜相框</div>
+  <div class="interaction-item" id="int-fridge"><span class="icon">🧊</span> 冰箱</div>
+</div>
+
+<div id="canvas-container"></div>
+
+<div id="modal">
+  <div class="modal-content">
+    <img class="modal-image" id="modal-img" src="" alt="">
+    <p class="modal-text" id="modal-text"></p>
+    <button class="modal-close" id="btn-close-modal">知道了 💕</button>
+  </div>
+</div>
+
+<div id="message-page">
+  <div class="message-card">
+    <button class="message-close" id="btn-close-message">×</button>
+    <p class="message-to">to 全世界最好的豆豆：</p>
+    <h2 class="message-title">💝 一周年快乐 💝</h2>
+    <div class="message-body">
+      <p>亲爱的宝宝！恭喜你已达成和小饼饼认识一周年的成就~</p>
+      <p>这一年你辛苦啦！无论是在爱我这件小事或者说是大事上，你都做得很好！无论我对你提任何要求，你都会竭尽你所能地满足我，任何我对你不满意的地方你也会不遗余力地改变自己。</p>
+      <p>这一年你给予了我许多宝贵的东西，时间与精力，不计回报的付出，无条件的支持，爱与尊重。</p>
+      <p>谢谢你来爱我~~我也好爱你！</p>
+      <p style="text-align:center; font-size:20px;">💕 永远在一起吧！ 💕</p>
+    </div>
+    <p class="message-from">by 小饼饼</p>
+  </div>
+</div>
+
+<div id="easter-egg">
+  <div class="egg-heart">💕</div>
+  <div id="easter-egg-title"><span class="egg-title-line">💕 我们去过许多地方 💕</span></div>
+  <div class="egg-photo-scene">
+    <div class="egg-photo-grid" id="egg-photo-grid"></div>
+  </div>
+  <div class="egg-bottom-fade"></div>
+</div>
+
+<div id="sphere-page">
+  <div class="sphere-header">✨ 我们的回忆 ✨</div>
+  <div class="sphere-progress" id="sphere-progress">-- / 29</div>
+  <canvas id="sphere-canvas"></canvas>
+  <p class="sphere-instruction">拖拽旋转 · 点击放大</p>
+  <button class="sphere-back" id="btn-close-sphere">返回房间</button>
+</div>
+
+<div id="sphere-viewer">
+  <button id="btn-sphere-viewer-close">×</button>
+  <img id="sphere-viewer-img" src="" alt="">
+</div>
+
+<button id="btn-open-sphere" title="查看回忆照片">🌍</button>
+
+<!-- Three.js 本地文件 - 异步加载 -->
+<script>
+// 立即隐藏加载动画
+(function hideLoading() {
+  setTimeout(function() {
+    var el = document.getElementById('loading');
+    if (el) el.classList.add('hidden');
+  }, 800);
+})();
+
+// ========== 所有UI交互事件绑定 ==========
+document.addEventListener('DOMContentLoaded', function() {
+
+  // 封面点击
+  var cover = document.getElementById('cover');
+  if (cover) {
+    cover.addEventListener('click', function() {
+      cover.classList.add('opened');
+      setTimeout(function() {
+        var mp = document.getElementById('message-page');
+        if (mp) mp.classList.add('show');
+      }, 400);
+    });
+  }
+
+  // 关闭祝福语页面（×按钮）
+  var closeMsgBtn = document.getElementById('btn-close-message');
+  if (closeMsgBtn) {
+    closeMsgBtn.addEventListener('click', function() {
+      var mp = document.getElementById('message-page');
+      var hint = document.getElementById('hint');
+      if (mp) mp.classList.remove('show');
+      if (hint) hint.classList.add('show');
+    });
+  }
+
+  // 关闭弹窗（知道了）
+  var closeModalBtn = document.getElementById('btn-close-modal');
+  if (closeModalBtn) {
+    closeModalBtn.addEventListener('click', function() {
+      var modal = document.getElementById('modal');
+      if (modal) modal.classList.remove('show');
+    });
+  }
+
+  // 返回房间（照片球）
+  var closeSphereBtn = document.getElementById('btn-close-sphere');
+  if (closeSphereBtn) {
+    closeSphereBtn.addEventListener('click', function() {
+      var sp = document.getElementById('sphere-page');
+      if (sp) sp.classList.remove('show');
+      // 停止渲染循环
+      window._sphereAnimating = false;
+    });
+  }
+
+  // 关闭照片查看器（×）
+  var closeViewerBtn = document.getElementById('btn-sphere-viewer-close');
+  if (closeViewerBtn) {
+    closeViewerBtn.addEventListener('click', function() {
+      var sv = document.getElementById('sphere-viewer');
+      if (sv) sv.style.display = 'none';
+    });
+  }
+
+  // 打开照片球（🌍按钮）
+  var openSphereBtn = document.getElementById('btn-open-sphere');
+  if (openSphereBtn) {
+    openSphereBtn.addEventListener('click', function() {
+      if (typeof openSphere === 'function') {
+        openSphere();
+      }
+    });
+  }
+});
+
+// 全局函数定义（供其他代码调用）
+function closeModal() {
+  var modal = document.getElementById('modal');
+  if (modal) modal.classList.remove('show');
+}
+
+function closeMessage() {
+  var mp = document.getElementById('message-page');
+  var hint = document.getElementById('hint');
+  if (mp) mp.classList.remove('show');
+  if (hint) hint.classList.add('show');
+}
+
+function closeSphere() {
+  var sp = document.getElementById('sphere-page');
+  if (sp) sp.classList.remove('show');
+  window._sphereAnimating = false;
+}
+
+function closeSphereViewer() {
+  var sv = document.getElementById('sphere-viewer');
+  if (sv) sv.style.display = 'none';
+}
+
+// 异步加载Three.js
+var threeScript = document.createElement('script');
+threeScript.src = 'three.min.js';
+threeScript.onload = function() { 
+  try { init(); } catch(e) { console.error('Init error:', e); }
+};
+document.head.appendChild(threeScript);
+</script>
+<script>
+// ============ 全局状态 ============
+let scene, camera, renderer, controls;
+let cardGroup, roomGroup;
+let raycaster, mouse;
+let completedInteractions = new Set();
+let hasShownEasterEgg = false;
+let isDragging = false;
+let previousMousePosition = { x: 0, y: 0 };
+let rotationVelocity = { x: 0, y: 0 };
+
+// 可交互物品列表
+const interactables = [];
+
+// ============ 初始化 ============
+function init() {
+  // 场景
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xfaf5ef);
+  scene.fog = new THREE.Fog(0xfaf5ef, 15, 35);
+
+  // 相机
+  camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 4, 12);
+  camera.lookAt(0, 0, 0);
+
+  // 渲染器
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+  // 光照
+  setupLights();
+
+  // 创建房间
+  createRoom();
+
+  // 创建贺卡
+  createCard();
+
+  // 射线检测
+  raycaster = new THREE.Raycaster();
+  mouse = new THREE.Vector2();
+
+  // 事件监听
+  window.addEventListener('resize', onResize);
+  renderer.domElement.addEventListener('mousedown', onMouseDown);
+  renderer.domElement.addEventListener('mousemove', onMouseMove);
+  renderer.domElement.addEventListener('mouseup', onMouseUp);
+  renderer.domElement.addEventListener('click', onClick);
+  renderer.domElement.addEventListener('touchstart', onTouchStart, { passive: false });
+  renderer.domElement.addEventListener('touchmove', onTouchMove, { passive: false });
+  renderer.domElement.addEventListener('touchend', onTouchEnd);
+
+  // 启动
+  animate();
+}
+
+// ============ 光照 ============
+function setupLights() {
+  // 环境光
+  const ambient = new THREE.AmbientLight(0xfff5eb, 0.6);
+  scene.add(ambient);
+
+  // 主光源（窗户方向）
+  const mainLight = new THREE.DirectionalLight(0xfff8f0, 1.0);
+  mainLight.position.set(5, 10, 5);
+  mainLight.castShadow = true;
+  mainLight.shadow.mapSize.width = 2048;
+  mainLight.shadow.mapSize.height = 2048;
+  mainLight.shadow.camera.near = 0.5;
+  mainLight.shadow.camera.far = 50;
+  mainLight.shadow.camera.left = -15;
+  mainLight.shadow.camera.right = 15;
+  mainLight.shadow.camera.top = 15;
+  mainLight.shadow.camera.bottom = -15;
+  mainLight.shadow.bias = -0.0001;
+  scene.add(mainLight);
+
+  // 补光
+  const fillLight = new THREE.DirectionalLight(0xe8d5c4, 0.3);
+  fillLight.position.set(-5, 5, -5);
+  scene.add(fillLight);
+
+  // 底部补光
+  const bottomLight = new THREE.DirectionalLight(0xffe4d4, 0.2);
+  bottomLight.position.set(0, -5, 0);
+  scene.add(bottomLight);
+}
+
+// ============ 创建温馨木质房间 ============
+function createRoom() {
+  roomGroup = new THREE.Group();
+
+  // 地板 - 白色瓷砖
+  const floorGeo = new THREE.PlaneGeometry(20, 20);
+  const floorCanvas = document.createElement('canvas');
+  floorCanvas.width = 512; floorCanvas.height = 512;
+  const fctx = floorCanvas.getContext('2d');
+
+  // 白瓷砖底色（略带暖白）
+  fctx.fillStyle = '#f5f3f0';
+  fctx.fillRect(0, 0, 512, 512);
+
+  // 瓷砖网格线（灰色细缝）
+  const tileSize = 64;
+  fctx.strokeStyle = 'rgba(180, 175, 170, 0.35)';
+  fctx.lineWidth = 1.5;
+  for (let i = 0; i <= 8; i++) {
+    // 横线
+    fctx.beginPath();
+    fctx.moveTo(0, i * tileSize);
+    fctx.lineTo(512, i * tileSize);
+    fctx.stroke();
+    // 竖线
+    fctx.beginPath();
+    fctx.moveTo(i * tileSize, 0);
+    fctx.lineTo(i * tileSize, 512);
+    fctx.stroke();
+  }
+
+  // 瓷砖表面细微纹理（每块略有差异的亮斑）
+  for (let tx = 0; tx < 8; tx++) {
+    for (let ty = 0; ty < 8; ty++) {
+      const cx = tx * tileSize + Math.random() * (tileSize - 10) + 5;
+      const cy = ty * tileSize + Math.random() * (tileSize - 10) + 5;
+      const grad = fctx.createRadialGradient(cx, cy, 0, cx, cy, 25 + Math.random() * 15);
+      grad.addColorStop(0, 'rgba(255,255,255,' + (Math.random() * 0.08) + ')');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      fctx.fillStyle = grad;
+      fctx.fillRect(tx * tileSize, ty * tileSize, tileSize, tileSize);
+
+      // 细微阴影
+      const sx = tx * tileSize + Math.random() * (tileSize - 15);
+      const sy = ty * tileSize + Math.random() * (tileSize - 15);
+      const sGrad = fctx.createRadialGradient(sx, sy, 0, sx, sy, 12);
+      sGrad.addColorStop(0, 'rgba(200,195,190,' + (Math.random() * 0.06) + ')');
+      sGrad.addColorStop(1, 'rgba(200,195,190,0)');
+      fctx.fillStyle = sGrad;
+      fctx.fillRect(tx * tileSize, ty * tileSize, tileSize, tileSize);
+    }
+  }
+
+  const floorTex = new THREE.CanvasTexture(floorCanvas);
+  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+  floorTex.repeat.set(6, 6);
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: floorTex,
+    roughness: 0.25,
+    metalness: 0.02,
+    color: 0xffffff
+  });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  roomGroup.add(floor);
+
+  // 天花板
+  const ceilingGeo = new THREE.PlaneGeometry(20, 20);
+  const ceilingMat = new THREE.MeshStandardMaterial({
+    color: 0xfaf5ef,
+    roughness: 0.9
+  });
+  const ceiling = new THREE.Mesh(ceilingGeo, ceilingMat);
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = 5;
+  roomGroup.add(ceiling);
+
+  // 墙壁 - 温暖的米蓝色（参照蓝色墙纸但更温馨）
+  const wallCanvas = document.createElement('canvas');
+  wallCanvas.width = 512; wallCanvas.height = 512;
+  const wctx = wallCanvas.getContext('2d');
+  const wallGrad = wctx.createLinearGradient(0, 0, 512, 512);
+  wallGrad.addColorStop(0, '#e8f4f8');
+  wallGrad.addColorStop(0.5, '#d4e8f0');
+  wallGrad.addColorStop(1, '#c8e0e8');
+  wctx.fillStyle = wallGrad;
+  wctx.fillRect(0, 0, 512, 512);
+  // 添加细腻纹理
+  for (let i = 0; i < 1000; i++) {
+    wctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`;
+    wctx.beginPath();
+    wctx.arc(Math.random() * 512, Math.random() * 512, Math.random() * 2, 0, Math.PI * 2);
+    wctx.fill();
+  }
+  const wallTex = new THREE.CanvasTexture(wallCanvas);
+
+  // 后墙
+  const backWallGeo = new THREE.PlaneGeometry(16, 5);
+  const backWallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
+  const backWall = new THREE.Mesh(backWallGeo, backWallMat);
+  backWall.position.set(0, 2.5, -8);
+  backWall.receiveShadow = true;
+  roomGroup.add(backWall);
+
+  // 左墙
+  const leftWallMat = new THREE.MeshStandardMaterial({ 
+    map: wallTex.clone(),
+    roughness: 0.85 
+  });
+  const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 5), leftWallMat);
+  leftWall.position.set(-8, 2.5, 0);
+  leftWall.rotation.y = Math.PI / 2;
+  leftWall.receiveShadow = true;
+  roomGroup.add(leftWall);
+
+  // 右墙
+  const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 5), leftWallMat.clone());
+  rightWall.position.set(8, 2.5, 0);
+  rightWall.rotation.y = -Math.PI / 2;
+  rightWall.receiveShadow = true;
+  roomGroup.add(rightWall);
+
+  // 前墙（不完全封闭，留给相机视角）
+  
+  // 创建家具
+  createFurniture();
+
+  scene.add(roomGroup);
+}
+
+// ============ 温馨木质家具 ============
+function createFurniture() {
+  // 1. 温馨木质桌子
+  createWoodenTable();
+
+  // 2. 两把温馨椅子
+  createChairs();
+
+  // 3. 蓝色床品的大床 + 三花猫
+  createBed();
+
+  // 4. 床头柜 + 相框
+  createNightstand();
+
+  // 5. 冰箱
+  createFridge();
+
+  // 6. 窗户 + 窗帘
+  createWindow();
+
+  // 7. 装饰画
+  createDecorations();
+}
+
+// 白色大理石桌子
+function createWoodenTable() {
+  const tableGroup = new THREE.Group();
+
+  // 大理石材质
+  const marbleCanvas = document.createElement('canvas');
+  marbleCanvas.width = 512; marbleCanvas.height = 256;
+  const mctx = marbleCanvas.getContext('2d');
+  // 白色底
+  mctx.fillStyle = '#f8f6f2';
+  mctx.fillRect(0, 0, 512, 256);
+  // 大理石纹路（灰色纹理）
+  for (let i = 0; i < 40; i++) {
+    mctx.strokeStyle = `rgba(${160 + Math.random() * 40}, ${155 + Math.random() * 40}, ${150 + Math.random() * 40}, ${Math.random() * 0.15})`;
+    mctx.lineWidth = Math.random() * 3 + 0.5;
+    mctx.beginPath();
+    const startX = Math.random() * 512;
+    const startY = Math.random() * 256;
+    mctx.moveTo(startX, startY);
+    for (let j = 0; j < 5; j++) {
+      mctx.quadraticCurveTo(
+        startX + Math.random() * 100 - 50,
+        startY + Math.random() * 50 - 25,
+        startX + Math.random() * 200 - 100,
+        startY + Math.random() * 80 - 40
+      );
+    }
+    mctx.stroke();
+  }
+  // 深色大理石脉线
+  for (let i = 0; i < 12; i++) {
+    mctx.strokeStyle = `rgba(140, 135, 130, ${Math.random() * 0.08})`;
+    mctx.lineWidth = Math.random() * 1.5 + 0.3;
+    mctx.beginPath();
+    let x = Math.random() * 512;
+    let y = Math.random() * 256;
+    mctx.moveTo(x, y);
+    for (let j = 0; j < 10; j++) {
+      x += Math.random() * 30 - 15;
+      y += Math.random() * 20 - 10;
+      mctx.lineTo(x, y);
+    }
+    mctx.stroke();
+  }
+  const marbleTex = new THREE.CanvasTexture(marbleCanvas);
+  const marbleMat = new THREE.MeshStandardMaterial({
+    map: marbleTex,
+    roughness: 0.15,
+    metalness: 0.05,
+    color: 0xffffff
+  });
+
+  // 桌面 - 圆润的大理石桌面
+  const topGeo = new THREE.BoxGeometry(2.8, 0.12, 1.4);
+  const top = new THREE.Mesh(topGeo, marbleMat);
+  top.position.y = 1.2;
+  top.castShadow = true;
+  top.receiveShadow = true;
+  tableGroup.add(top);
+
+  // 桌面边缘高光边
+  const edgeMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.1,
+    metalness: 0.02
+  });
+
+  // 桌腿 - 细长金属腿（现代感）
+  const legMat = new THREE.MeshStandardMaterial({ color: 0xc0c0c0, roughness: 0.3, metalness: 0.7 });
+  const legGeo = new THREE.CylinderGeometry(0.03, 0.035, 1.1, 16);
+  const legPositions = [
+    [-1.2, 0.55, 0.55],
+    [1.2, 0.55, 0.55],
+    [-1.2, 0.55, -0.55],
+    [1.2, 0.55, -0.55]
+  ];
+  legPositions.forEach(pos => {
+    const leg = new THREE.Mesh(legGeo, legMat);
+    leg.position.set(...pos);
+    leg.castShadow = true;
+    tableGroup.add(leg);
+  });
+
+  // 桌上物品：第一次见面的照片
+  const photoTex = new THREE.TextureLoader().load('images/first_meet.jpg');
+  photoTex.colorSpace = THREE.SRGBColorSpace;
+  const photoFrame = createPhotoFrame(photoTex, 0.35, 0.25);
+  photoFrame.position.set(0, 1.35, 0);
+  photoFrame.userData.type = 'photo';
+  tableGroup.add(photoFrame);
+  interactables.push(photoFrame);
+
+  tableGroup.position.set(-2, 0, 2);
+  roomGroup.add(tableGroup);
+}
+
+// 相框
+function createPhotoFrame(texture, width, height) {
+  const frameGroup = new THREE.Group();
+  
+  // 相框边框 - 木质
+  const borderColor = 0xd4a574;
+  const borderMat = new THREE.MeshStandardMaterial({ color: borderColor, roughness: 0.5 });
+  
+  // 边框
+  const thickness = 0.02;
+  const borderGeo = new THREE.BoxGeometry(width + thickness * 2, height + thickness * 2, 0.03);
+  const border = new THREE.Mesh(borderGeo, borderMat);
+  border.position.z = -0.01;
+  frameGroup.add(border);
+
+  // 照片面
+  const photoMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.3 });
+  const photoGeo = new THREE.PlaneGeometry(width, height);
+  const photo = new THREE.Mesh(photoGeo, photoMat);
+  photo.position.z = 0;
+  frameGroup.add(photo);
+
+  // 支架
+  const standGeo = new THREE.BoxGeometry(0.08, 0.15, 0.02);
+  const stand = new THREE.Mesh(standGeo, borderMat);
+  stand.position.set(0, -height / 2 - 0.1, 0.01);
+  frameGroup.add(stand);
+
+  return frameGroup;
+}
+
+// 椅子
+function createChairs() {
+  // 椅子1 - 米色布艺
+  const chair1 = createChair(0xe8dcc8, 0xf5ebe0);
+  chair1.position.set(-2, 0, 1.2);
+  chair1.rotation.y = Math.PI * 0.1;
+  roomGroup.add(chair1);
+
+  // 椅子2 - 浅灰色布艺
+  const chair2 = createChair(0xd4d4d4, 0xe8e8e8);
+  chair2.position.set(-3.2, 0, 1.5);
+  chair2.rotation.y = -Math.PI * 0.15;
+  roomGroup.add(chair2);
+}
+
+function createChair(mainColor, cushionColor) {
+  const chairGroup = new THREE.Group();
+  
+  // 座垫
+  const cushionMat = new THREE.MeshStandardMaterial({ 
+    color: cushionColor, 
+    roughness: 0.85,
+    metalness: 0.0
+  });
+  const cushionGeo = new THREE.BoxGeometry(0.65, 0.12, 0.6);
+  cushionGeo.translate(0, 0, 0); // 中心在下方
+  const cushion = new THREE.Mesh(cushionGeo, cushionMat);
+  cushion.position.y = 0.85;
+  cushion.castShadow = true;
+  chairGroup.add(cushion);
+
+  // 靠背 - 圆润的
+  const backMat = new THREE.MeshStandardMaterial({ 
+    color: cushionColor, 
+    roughness: 0.85 
+  });
+  const backGeo = new THREE.BoxGeometry(0.6, 0.7, 0.1);
+  const back = new THREE.Mesh(backGeo, backMat);
+  back.position.set(0, 1.2, -0.25);
+  back.castShadow = true;
+  chairGroup.add(back);
+
+  // 腿 - 木质
+  const legMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.5 });
+  const legGeo = new THREE.CylinderGeometry(0.03, 0.035, 0.8, 8);
+  const legPositions = [
+    [-0.25, 0.4, 0.22],
+    [0.25, 0.4, 0.22],
+    [-0.25, 0.4, -0.22],
+    [0.25, 0.4, -0.22]
+  ];
+  legPositions.forEach(pos => {
+    const leg = new THREE.Mesh(legGeo, legMat);
+    leg.position.set(...pos);
+    leg.castShadow = true;
+    chairGroup.add(leg);
+  });
+
+  return chairGroup;
+}
+
+// 床 + 三花猫
+function createBed() {
+  const bedGroup = new THREE.Group();
+
+  // 床架 - 温暖木质
+  const frameColor = 0xc9956c;
+  const frameMat = new THREE.MeshStandardMaterial({ color: frameColor, roughness: 0.5 });
+  
+  // 床头板
+  const headboardGeo = new THREE.BoxGeometry(0.15, 1.8, 3.2);
+  const headboard = new THREE.Mesh(headboardGeo, frameMat);
+  headboard.position.set(-1.5, 1.1, 0);
+  headboard.castShadow = true;
+  bedGroup.add(headboard);
+
+  // 床尾板
+  const footboard = new THREE.Mesh(headboardGeo, frameMat);
+  footboard.position.set(1.5, 0.8, 0);
+  footboard.castShadow = true;
+  bedGroup.add(footboard);
+
+  // 床框侧边
+  const sideGeo = new THREE.BoxGeometry(3, 0.5, 0.12);
+  const side1 = new THREE.Mesh(sideGeo, frameMat);
+  side1.position.set(0, 0.45, 1.54);
+  bedGroup.add(side1);
+  const side2 = new THREE.Mesh(sideGeo, frameMat);
+  side2.position.set(0, 0.45, -1.54);
+  bedGroup.add(side2);
+
+  // 床垫 - 蓝色
+  const mattressMat = new THREE.MeshStandardMaterial({ 
+    color: 0x7eb8c9,
+    roughness: 0.8
+  });
+  const mattressGeo = new THREE.BoxGeometry(2.8, 0.35, 3);
+  const mattress = new THREE.Mesh(mattressGeo, mattressMat);
+  mattress.position.y = 0.85;
+  mattress.castShadow = true;
+  mattress.receiveShadow = true;
+  bedGroup.add(mattress);
+
+  // 蓝色被子
+  const duvetMat = new THREE.MeshStandardMaterial({ 
+    color: 0x6ba8ba,
+    roughness: 0.85
+  });
+  const duvetGeo = new THREE.BoxGeometry(2.6, 0.25, 2.2);
+  const duvet = new THREE.Mesh(duvetGeo, duvetMat);
+  duvet.position.set(0, 1.15, 0.3);
+  duvet.castShadow = true;
+  bedGroup.add(duvet);
+
+  // 枕头
+  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.9 });
+  const pillowGeo = new THREE.BoxGeometry(1.8, 0.18, 0.6);
+  const pillow = new THREE.Mesh(pillowGeo, pillowMat);
+  pillow.position.set(0, 1.12, -1.1);
+  pillow.castShadow = true;
+  bedGroup.add(pillow);
+
+  // 三花猫！
+  const cat = createCalicoCat();
+  cat.position.set(0.8, 1.3, 0.5);
+  cat.rotation.y = Math.PI * 0.3;
+  cat.scale.set(0.5, 0.5, 0.5);
+  cat.userData.type = 'cat';
+  cat.userData.interactive = true;
+  bedGroup.add(cat);
+  interactables.push(cat);
+
+  // 添加提示光环
+  const ringGeo = new THREE.RingGeometry(0.35, 0.45, 32);
+  const ringMat = new THREE.MeshBasicMaterial({ 
+    color: 0xffd700, 
+    transparent: true, 
+    opacity: 0.6,
+    side: THREE.DoubleSide
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.position.set(0.8, 1.45, 0.5);
+  ring.rotation.x = -Math.PI / 2;
+  ring.userData.parentCat = cat;
+  bedGroup.add(ring);
+  cat.userData.ring = ring;
+
+  bedGroup.position.set(4, 0, -2);
+  roomGroup.add(bedGroup);
+}
+
+// 三花彩狸猫模型
+function createCalicoCat() {
+  const catGroup = new THREE.Group();
+
+  // 三花猫颜色：白底 + 橙色斑块 + 黑色斑块
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+  const orangeMat = new THREE.MeshStandardMaterial({ color: 0xe89b4c, roughness: 0.8 });
+  const blackMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.8 });
+
+  // 身体 - 椭圆形
+  const bodyGeo = new THREE.SphereGeometry(0.45, 24, 24);
+  bodyGeo.scale(1.3, 0.8, 0.9);
+  const body = new THREE.Mesh(bodyGeo, whiteMat);
+  body.position.y = 0.2;
+  body.castShadow = true;
+  catGroup.add(body);
+
+  // 身体上的黑色和橙色斑块
+  const spot1Geo = new THREE.SphereGeometry(0.2, 16, 16);
+  const spot1 = new THREE.Mesh(spot1Geo, orangeMat);
+  spot1.position.set(0.2, 0.25, 0.3);
+  spot1.scale.set(1, 0.6, 0.8);
+  catGroup.add(spot1);
+
+  const spot2Geo = new THREE.SphereGeometry(0.15, 16, 16);
+  const spot2 = new THREE.Mesh(spot2Geo, blackMat);
+  spot2.position.set(-0.1, 0.2, -0.2);
+  spot2.scale.set(1, 0.5, 0.7);
+  catGroup.add(spot2);
+
+  // 头部
+  const headGeo = new THREE.SphereGeometry(0.28, 24, 24);
+  headGeo.scale(1, 0.95, 0.9);
+  const head = new THREE.Mesh(headGeo, whiteMat);
+  head.position.set(0, 0.55, 0.35);
+  head.castShadow = true;
+  catGroup.add(head);
+
+  // 头部斑纹
+  const headSpot1 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), orangeMat);
+  headSpot1.position.set(-0.05, 0.58, 0.5);
+  headSpot1.scale.set(0.8, 0.6, 0.5);
+  catGroup.add(headSpot1);
+
+  const headSpot2 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), blackMat);
+  headSpot2.position.set(0.1, 0.52, 0.5);
+  headSpot2.scale.set(0.7, 0.5, 0.5);
+  catGroup.add(headSpot2);
+
+  // 耳朵
+  const earGeo = new THREE.ConeGeometry(0.1, 0.18, 12);
+  const ear1 = new THREE.Mesh(earGeo, whiteMat);
+  ear1.position.set(-0.15, 0.78, 0.32);
+  ear1.rotation.z = -0.2;
+  catGroup.add(ear1);
+
+  const ear2 = new THREE.Mesh(earGeo, whiteMat);
+  ear2.position.set(0.15, 0.78, 0.32);
+  ear2.rotation.z = 0.2;
+  catGroup.add(ear2);
+
+  // 内耳
+  const innerEarGeo = new THREE.ConeGeometry(0.05, 0.1, 12);
+  const innerEarMat = new THREE.MeshStandardMaterial({ color: 0xffcccb, roughness: 0.9 });
+  const ie1 = new THREE.Mesh(innerEarGeo, innerEarMat);
+  ie1.position.set(-0.15, 0.78, 0.36);
+  ie1.rotation.z = -0.2;
+  catGroup.add(ie1);
+  const ie2 = new THREE.Mesh(innerEarGeo, innerEarMat);
+  ie2.position.set(0.15, 0.78, 0.36);
+  ie2.rotation.z = 0.2;
+  catGroup.add(ie2);
+
+  // 眼睛
+  const eyeGeo = new THREE.SphereGeometry(0.05, 16, 16);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x4a7c59, roughness: 0.3 });
+  const eye1 = new THREE.Mesh(eyeGeo, eyeMat);
+  eye1.position.set(-0.1, 0.58, 0.58);
+  catGroup.add(eye1);
+  const eye2 = new THREE.Mesh(eyeGeo, eyeMat);
+  eye2.position.set(0.1, 0.58, 0.58);
+  catGroup.add(eye2);
+
+  // 瞳孔
+  const pupilGeo = new THREE.SphereGeometry(0.025, 12, 12);
+  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+  const p1 = new THREE.Mesh(pupilGeo, pupilMat);
+  p1.position.set(-0.1, 0.58, 0.62);
+  catGroup.add(p1);
+  const p2 = new THREE.Mesh(pupilGeo, pupilMat);
+  p2.position.set(0.1, 0.58, 0.62);
+  catGroup.add(p2);
+
+  // 鼻子
+  const noseGeo = new THREE.SphereGeometry(0.03, 12, 12);
+  noseGeo.scale(1.2, 0.8, 0.8);
+  const noseMat = new THREE.MeshStandardMaterial({ color: 0xffb6c1, roughness: 0.5 });
+  const nose = new THREE.Mesh(noseGeo, noseMat);
+  nose.position.set(0, 0.5, 0.6);
+  catGroup.add(nose);
+
+  // 嘴巴
+  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a });
+  const mouth1Geo = new THREE.TorusGeometry(0.04, 0.008, 8, 12, Math.PI);
+  const mouth1 = new THREE.Mesh(mouth1Geo, mouthMat);
+  mouth1.position.set(-0.03, 0.46, 0.58);
+  mouth1.rotation.x = Math.PI;
+  catGroup.add(mouth1);
+  const mouth2 = new THREE.Mesh(mouth1Geo, mouthMat);
+  mouth2.position.set(0.03, 0.46, 0.58);
+  mouth2.rotation.x = Math.PI;
+  catGroup.add(mouth2);
+
+  // 尾巴
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.4, 0.2, -0.3),
+    new THREE.Vector3(-0.6, 0.35, -0.35),
+    new THREE.Vector3(-0.7, 0.5, -0.3),
+    new THREE.Vector3(-0.65, 0.65, -0.2)
+  ]);
+  const tailGeo = new THREE.TubeGeometry(tailCurve, 20, 0.06, 8, false);
+  const tail = new THREE.Mesh(tailGeo, whiteMat);
+  tail.castShadow = true;
+  catGroup.add(tail);
+
+  // 尾巴斑纹
+  const tailSpot1 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), orangeMat);
+  tailSpot1.position.set(-0.55, 0.4, -0.32);
+  catGroup.add(tailSpot1);
+
+  // 腿
+  const legGeo = new THREE.CylinderGeometry(0.06, 0.07, 0.25, 12);
+  const legPositions = [
+    [0.25, 0.05, 0.2],
+    [-0.25, 0.05, 0.2],
+    [0.25, 0.05, -0.15],
+    [-0.25, 0.05, -0.15]
+  ];
+  legPositions.forEach((pos, i) => {
+    const leg = new THREE.Mesh(legGeo, whiteMat);
+    leg.position.set(...pos);
+    leg.castShadow = true;
+    catGroup.add(leg);
+    // 爪子
+    const pawGeo = new THREE.SphereGeometry(0.07, 12, 12);
+    pawGeo.scale(1.2, 0.5, 1);
+    const paw = new THREE.Mesh(pawGeo, whiteMat);
+    paw.position.set(pos[0], -0.05, pos[2]);
+    catGroup.add(paw);
+  });
+
+  // 存储材质引用用于呼吸动画
+  catGroup.userData.allMeshes = catGroup.children;
+
+  return catGroup;
+}
+
+// 床头柜 + 相框
+function createNightstand() {
+  const nsGroup = new THREE.Group();
+
+  // 柜体 - 温暖木质
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xc9956c, roughness: 0.5 });
+  const bodyGeo = new THREE.BoxGeometry(0.7, 0.8, 0.5);
+  const body = new THREE.Mesh(bodyGeo, woodMat);
+  body.position.y = 0.4;
+  body.castShadow = true;
+  nsGroup.add(body);
+
+  // 抽屉
+  const drawerMat = new THREE.MeshStandardMaterial({ color: 0xd4a574, roughness: 0.5 });
+  const drawerGeo = new THREE.BoxGeometry(0.58, 0.3, 0.02);
+  const drawer1 = new THREE.Mesh(drawerGeo, drawerMat);
+  drawer1.position.set(0, 0.55, 0.26);
+  nsGroup.add(drawer1);
+  const drawer2 = new THREE.Mesh(drawerGeo, drawerMat);
+  drawer2.position.set(0, 0.22, 0.26);
+  nsGroup.add(drawer2);
+
+  // 抽屉把手
+  const handleGeo = new THREE.BoxGeometry(0.12, 0.03, 0.02);
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0xb8860b, metalness: 0.7, roughness: 0.3 });
+  const h1 = new THREE.Mesh(handleGeo, handleMat);
+  h1.position.set(0, 0.55, 0.28);
+  nsGroup.add(h1);
+  const h2 = new THREE.Mesh(handleGeo, handleMat);
+  h2.position.set(0, 0.22, 0.28);
+  nsGroup.add(h2);
+
+  // 台灯
+  const lampBaseMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.5 });
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.05, 16), lampBaseMat);
+  lampBase.position.set(0, 0.83, 0);
+  nsGroup.add(lampBase);
+
+  const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.35, 8), lampBaseMat);
+  lampPole.position.set(0, 1.03, 0);
+  nsGroup.add(lampPole);
+
+  const lampShadeMat = new THREE.MeshStandardMaterial({ 
+    color: 0xfff8dc, 
+    roughness: 0.9,
+    emissive: 0xfff8dc,
+    emissiveIntensity: 0.2,
+    side: THREE.DoubleSide
+  });
+  const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.25, 16, 1, true), lampShadeMat);
+  lampShade.position.set(0, 1.28, 0);
+  lampShade.rotation.x = Math.PI;
+  nsGroup.add(lampShade);
+
+  // 床头柜上的相框（可交互）
+  const frameTex = new THREE.TextureLoader().load('images/work.png');
+  frameTex.colorSpace = THREE.SRGBColorSpace;
+  const frame = createPhotoFrame(frameTex, 0.25, 0.2);
+  frame.position.set(0, 1.05, 0);
+  frame.rotation.x = -0.2;
+  frame.scale.set(0.9, 0.9, 0.9);
+  frame.userData.type = 'frame';
+  frame.userData.interactive = true;
+  nsGroup.add(frame);
+  interactables.push(frame);
+
+  nsGroup.position.set(2.8, 0, -0.5);
+  roomGroup.add(nsGroup);
+}
+
+// 冰箱
+function createFridge() {
+  const fridgeGroup = new THREE.Group();
+
+  // 主体 - 奶油白色
+  const fridgeMat = new THREE.MeshStandardMaterial({ 
+    color: 0xf8f4f0, 
+    roughness: 0.3,
+    metalness: 0.1
+  });
+
+  // 冰箱主体
+  const bodyGeo = new THREE.BoxGeometry(1.2, 2.4, 0.9);
+  const body = new THREE.Mesh(bodyGeo, fridgeMat);
+  body.position.y = 1.2;
+  body.castShadow = true;
+  fridgeGroup.add(body);
+
+  // 冷冻室门
+  const freezerGeo = new THREE.BoxGeometry(1.1, 0.7, 0.05);
+  const freezer = new THREE.Mesh(freezerGeo, fridgeMat);
+  freezer.position.set(0, 2.0, 0.43);
+  fridgeGroup.add(freezer);
+
+  // 冷藏室门
+  const mainDoorGeo = new THREE.BoxGeometry(1.1, 1.5, 0.05);
+  const mainDoor = new THREE.Mesh(mainDoorGeo, fridgeMat);
+  mainDoor.position.set(0, 0.95, 0.43);
+  fridgeGroup.add(mainDoor);
+
+  // 门把手
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0xc0c0c0, metalness: 0.8, roughness: 0.2 });
+  const handleGeo = new THREE.BoxGeometry(0.03, 0.4, 0.08);
+  const handle1 = new THREE.Mesh(handleGeo, handleMat);
+  handle1.position.set(0.45, 0.95, 0.5);
+  fridgeGroup.add(handle1);
+  const handle2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.25, 0.08), handleMat);
+  handle2.position.set(0.45, 2.0, 0.5);
+  fridgeGroup.add(handle2);
+
+  // 交互区域
+  const hitArea = new THREE.Mesh(
+    new THREE.BoxGeometry(1.0, 2.0, 0.1),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitArea.position.set(0, 1.2, 0.5);
+  hitArea.userData.type = 'fridge';
+  hitArea.userData.interactive = true;
+  fridgeGroup.add(hitArea);
+  interactables.push(hitArea);
+
+  // 添加提示光环
+  const ringGeo = new THREE.RingGeometry(0.4, 0.5, 32);
+  const ringMat = new THREE.MeshBasicMaterial({ 
+    color: 0x87ceeb, 
+    transparent: true, 
+    opacity: 0.5,
+    side: THREE.DoubleSide
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.position.set(0, 1.2, 0.55);
+  fridgeGroup.add(ring);
+  hitArea.userData.ring = ring;
+
+  fridgeGroup.position.set(6.5, 0, 0);
+  fridgeGroup.rotation.y = -Math.PI / 2; // 靠墙
+  roomGroup.add(fridgeGroup);
+}
+
+// 窗户 + 窗帘
+function createWindow() {
+  const windowGroup = new THREE.Group();
+
+  // 窗框
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.5 });
+  const frameGeo = new THREE.BoxGeometry(2.5, 0.15, 0.15);
+  const topFrame = new THREE.Mesh(frameGeo, frameMat);
+  topFrame.position.y = 2.8;
+  windowGroup.add(topFrame);
+  const bottomFrame = new THREE.Mesh(frameGeo, frameMat);
+  bottomFrame.position.y = 1.5;
+  windowGroup.add(bottomFrame);
+
+  const sideFrameGeo = new THREE.BoxGeometry(0.15, 1.3, 0.15);
+  const leftFrame = new THREE.Mesh(sideFrameGeo, frameMat);
+  leftFrame.position.set(-1.175, 2.15, 0);
+  windowGroup.add(leftFrame);
+  const rightFrame = new THREE.Mesh(sideFrameGeo, frameMat);
+  rightFrame.position.set(1.175, 2.15, 0);
+  windowGroup.add(rightFrame);
+
+  // 玻璃
+  const glassMat = new THREE.MeshStandardMaterial({ 
+    color: 0xadd8e6, 
+    transparent: true, 
+    opacity: 0.3,
+    roughness: 0.0,
+    metalness: 0.1
+  });
+  const glassGeo = new THREE.PlaneGeometry(2.2, 1.2);
+  const glass = new THREE.Mesh(glassGeo, glassMat);
+  glass.position.z = 0.05;
+  glass.position.y = 2.15;
+  windowGroup.add(glass);
+
+  // 窗帘 - 温暖的米色
+  const curtainMat = new THREE.MeshStandardMaterial({ 
+    color: 0xfaf0e6, 
+    roughness: 0.9,
+    side: THREE.DoubleSide
+  });
+
+  // 左窗帘
+  const leftCurtainGeo = new THREE.PlaneGeometry(0.8, 2.5);
+  const leftCurtain = new THREE.Mesh(leftCurtainGeo, curtainMat);
+  leftCurtain.position.set(-1.3, 2.15, 0.15);
+  windowGroup.add(leftCurtain);
+
+  // 右窗帘
+  const rightCurtain = new THREE.Mesh(leftCurtainGeo, curtainMat);
+  rightCurtain.position.set(1.3, 2.15, 0.15);
+  windowGroup.add(rightCurtain);
+
+  // 窗帘杆
+  const rodMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.7, roughness: 0.3 });
+  const rodGeo = new THREE.CylinderGeometry(0.025, 0.025, 2.8, 16);
+  const rod = new THREE.Mesh(rodGeo, rodMat);
+  rod.rotation.z = Math.PI / 2;
+  rod.position.y = 2.9;
+  windowGroup.add(rod);
+
+  // 窗帘环
+  for (let i = 0; i < 6; i++) {
+    const ringGeo = new THREE.TorusGeometry(0.04, 0.01, 8, 16);
+    const ring = new THREE.Mesh(ringGeo, rodMat);
+    ring.position.set(-1.2 + i * 0.4, 2.88, 0.15);
+    windowGroup.add(ring);
+  }
+
+  windowGroup.position.set(-5, 0, -5);
+  windowGroup.rotation.y = Math.PI / 4;
+  roomGroup.add(windowGroup);
+}
+
+// 装饰画
+function createDecorations() {
+  // 墙上装饰画
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.5 });
+  
+  // 画框1
+  const frame1Group = new THREE.Group();
+  const canvas1 = document.createElement('canvas');
+  canvas1.width = 256; canvas1.height = 192;
+  const ctx1 = canvas1.getContext('2d');
+  const grad1 = ctx1.createLinearGradient(0, 0, 256, 192);
+  grad1.addColorStop(0, '#ffecd2');
+  grad1.addColorStop(1, '#fcb69f');
+  ctx1.fillStyle = grad1;
+  ctx1.fillRect(0, 0, 256, 192);
+  ctx1.fillStyle = '#fff';
+  ctx1.font = 'bold 32px sans-serif';
+  ctx1.textAlign = 'center';
+  ctx1.fillText('💕', 128, 100);
+  const tex1 = new THREE.CanvasTexture(canvas1);
+  
+  const frame1 = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.2, 0.9),
+    new THREE.MeshStandardMaterial({ map: tex1, roughness: 0.3 })
+  );
+  frame1.position.z = 0.01;
+  frame1Group.add(frame1);
+  
+  const border1 = new THREE.Mesh(
+    new THREE.BoxGeometry(1.25, 0.95, 0.05),
+    frameMat
+  );
+  frame1Group.add(border1);
+  
+  frame1Group.position.set(-4, 2.5, -6.5);
+  roomGroup.add(frame1Group);
+
+  // 画框2
+  const frame2Group = new THREE.Group();
+  const canvas2 = document.createElement('canvas');
+  canvas2.width = 256; canvas2.height = 256;
+  const ctx2 = canvas2.getContext('2d');
+  ctx2.fillStyle = '#e8f4f8';
+  ctx2.fillRect(0, 0, 256, 256);
+  ctx2.font = '48px sans-serif';
+  ctx2.textAlign = 'center';
+  ctx2.fillText('🌸', 128, 140);
+  const tex2 = new THREE.CanvasTexture(canvas2);
+  
+  const frame2 = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.8, 0.8),
+    new THREE.MeshStandardMaterial({ map: tex2, roughness: 0.3 })
+  );
+  frame2.position.z = 0.01;
+  frame2Group.add(frame2);
+  
+  const border2 = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.85, 0.05),
+    frameMat
+  );
+  frame2Group.add(border2);
+  
+  frame2Group.position.set(0.5, 2.5, -6.5);
+  roomGroup.add(frame2Group);
+}
+
+// ============ 创建贺卡封面 ============
+function createCard() {
+  cardGroup = new THREE.Group();
+
+  // 贺卡底板
+  const cardGeo = new THREE.PlaneGeometry(5, 7);
+  const cardCanvas = document.createElement('canvas');
+  cardCanvas.width = 512; cardCanvas.height = 716;
+  const ctx = cardCanvas.getContext('2d');
+
+  // 渐变背景
+  const grad = ctx.createLinearGradient(0, 0, 512, 716);
+  grad.addColorStop(0, '#fff8f0');
+  grad.addColorStop(0.5, '#f5ebe0');
+  grad.addColorStop(1, '#e8d5c4');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 716);
+
+  // 装饰边框
+  ctx.strokeStyle = 'rgba(212, 165, 116, 0.4)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(20, 20, 472, 676);
+
+  // 装饰圆
+  ctx.beginPath();
+  ctx.arc(256, 358, 180, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(212, 165, 116, 0.2)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 主标题
+  ctx.fillStyle = '#8b5a2b';
+  ctx.font = 'bold 64px Microsoft YaHei';
+  ctx.textAlign = 'center';
+  ctx.fillText('💕', 256, 200);
+
+  ctx.font = 'bold 72px Microsoft YaHei';
+  ctx.fillText('一周年', 256, 300);
+
+  ctx.font = '48px Microsoft YaHei';
+  ctx.fillStyle = '#a08060';
+  ctx.fillText('纪念贺卡', 256, 380);
+
+  ctx.font = '32px Microsoft YaHei';
+  ctx.fillStyle = '#c9956c';
+  ctx.fillText('TO: 豆豆', 256, 500);
+
+  ctx.font = '24px Microsoft YaHei';
+  ctx.fillStyle = '#a08060';
+  ctx.fillText('点击打开', 256, 620);
+
+  const cardTex = new THREE.CanvasTexture(cardCanvas);
+  const cardMat = new THREE.MeshStandardMaterial({ map: cardTex, side: THREE.DoubleSide });
+  const card = new THREE.Mesh(cardGeo, cardMat);
+  card.position.y = 3;
+  card.castShadow = true;
+  cardGroup.add(card);
+
+  // 封面翻转动画时隐藏
+  card.userData.isCard = true;
+
+  scene.add(cardGroup);
+}
+
+// ============ 交互逻辑 ============
+function onClick(event) {
+  if (isDragging) return;
+
+  mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(interactables, true);
+
+  if (intersects.length > 0) {
+    let target = intersects[0].object;
+    // 找到有 userData 的父对象
+    while (target && !target.userData.interactive) {
+      target = target.parent;
+    }
+    if (target && target.userData.interactive) {
+      handleInteraction(target.userData.type);
+    }
+  }
+}
+
+// 处理交互
+function handleInteraction(type) {
+  switch(type) {
+    case 'cat':
+      showModal('images/cat.jpg', '这一年我们家庭添了一个新成员，未来继续给她更多地爱吧！🐱💕');
+      markCompleted('int-cat');
+      break;
+    case 'frame':
+      showModal('images/work.jpg', '从小小的工作室到现在，这一年里除了我，你自己的努力也收获了很多哦~ 🌟');
+      markCompleted('int-frame');
+      break;
+    case 'fridge':
+      showModal('images/food.png', '从小饼饼亲手做的减脂餐（虽然经常不好吃），到我们一起吃的：海底捞、文慧牛、各种土菜、七只羊、大苗、饺子、潮汕牛肉火锅......未来一起吃更多的饭吧！🍜💕');
+      markCompleted('int-fridge');
+      break;
+  }
+}
+
+// 标记完成
+function markCompleted(id) {
+  if (!completedInteractions.has(id)) {
+    completedInteractions.add(id);
+    document.getElementById(id).classList.add('completed');
+    document.getElementById(id).querySelector('.icon').textContent = '✓';
+
+    // 检查是否全部完成
+    if (completedInteractions.size >= 3 && !hasShownEasterEgg) {
+      setTimeout(showEasterEgg, 800);
+    }
+  }
+}
+
+// 显示模态框
+function showModal(imgSrc, text) {
+  document.getElementById('modal-img').src = imgSrc;
+  document.getElementById('modal-text').textContent = text;
+  document.getElementById('modal').classList.add('show');
+}
+
+// 彩蛋 - 照片墙
+let eggPhotoCount = 0;
+let eggFloatingTimer = null;
+
+// 显示彩蛋
+function showEasterEgg() {
+  hasShownEasterEgg = true;
+  var eggEl = document.getElementById('easter-egg');
+  var title = document.getElementById('easter-egg-title');
+  
+  eggEl.classList.add('show');
+  title.textContent = '💕 我们去过许多地方 💕 (加载中...)';
+  createParticles();
+  
+  // 初始化照片墙
+  initPhotoGrid();
+  
+  // 启动飘落装饰
+  startFloatingDecor();
+}
+
+// 创建照片网格
+function initPhotoGrid() {
+  var grid = document.getElementById('egg-photo-grid');
+  if (!grid) return;
+  
+  grid.innerHTML = '';
+  eggPhotoCount = 0;
+  var totalPhotos = 29;
+  
+  for (var i = 0; i < totalPhotos; i++) {
+    var img = document.createElement('img');
+    img.className = 'egg-photo';
+    img.src = 'images/sphere/s' + (i + 1) + '.jpg';
+    img.alt = '照片' + (i + 1);
+    
+    // 照片飞入动画：每张从中心飞出到自己的位置
+    var row = Math.floor(i / 5);
+    var col = i % 5;
+    // 计算飞入的起点（都在中心）和终点（实际位置）
+    var delay = i * 0.08;
+    
+    // 随机Y轴旋转方向
+    var rotDir = (i % 2 === 0) ? 1 : -1;
+    
+    img.style.animation = 
+      'photoFlyIn 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) ' + delay + 's forwards, ' +
+      'photoFloat 4s ease-in-out ' + (delay + 0.8) + 's infinite';
+    
+    // 点击放大
+    (function(idx, src) {
+      img.addEventListener('click', function() {
+        showSphereImage(idx, src);
+      });
+    })(i, img.src);
+    
+    // 加载计数
+    img.onload = function() {
+      eggPhotoCount++;
+      var titleEl = document.getElementById('easter-egg-title');
+      if (titleEl) {
+        if (eggPhotoCount >= totalPhotos) {
+          titleEl.textContent = '💕 我们去过许多地方 💕';
+        } else {
+          titleEl.textContent = '💕 我们去过许多地方 💕 (' + eggPhotoCount + '/' + totalPhotos + ')';
+        }
+      }
+    };
+    
+    img.onerror = function() {
+      eggPhotoCount++;
+    };
+    
+    grid.appendChild(img);
+  }
+}
+
+// 飘落装饰动画
+function startFloatingDecor() {
+  var eggEl = document.getElementById('easter-egg');
+  if (!eggEl) return;
+  
+  var emojis = ['💕', '✨', '🌸', '💖', '🎉', '💝', '⭐', '🌙', '🦋', '🍀'];
+  var sides = ['left', 'right', 'center'];
+  
+  // 清理旧的
+  if (eggFloatingTimer) clearInterval(eggFloatingTimer);
+  
+  // 每300ms创建一个飘落元素
+  eggFloatingTimer = setInterval(function() {
+    // 最多同时50个
+    var existing = eggEl.querySelectorAll('.egg-float-deco');
+    if (existing.length > 30) return;
+    
+    var deco = document.createElement('div');
+    deco.className = 'egg-float-deco';
+    deco.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    
+    // 随机位置和大小
+    var size = 14 + Math.random() * 16;
+    var side = sides[Math.floor(Math.random() * sides.length)];
+    
+    if (side === 'left') {
+      deco.style.left = (5 + Math.random() * 30) + '%';
+    } else if (side === 'right') {
+      deco.style.left = (65 + Math.random() * 30) + '%';
+    } else {
+      deco.style.left = (35 + Math.random() * 30) + '%';
+    }
+    
+    deco.style.fontSize = size + 'px';
+    deco.style.animationDuration = (6 + Math.random() * 6) + 's';
+    
+    eggEl.appendChild(deco);
+    
+    // 动画结束后移除
+    setTimeout(function() {
+      if (deco.parentNode) deco.parentNode.removeChild(deco);
+    }, 12000);
+    
+  }, 300);
+}
+
+// 粒子效果
+function createParticles() {
+  const container = document.createElement('div');
+  container.className = 'particles';
+  document.body.appendChild(container);
+
+  const emojis = ['💕', '✨', '🌸', '💖', '🎉', '💝'];
+
+  for (let i = 0; i < 30; i++) {
+    setTimeout(() => {
+      const particle = document.createElement('div');
+      particle.className = 'particle';
+      particle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      particle.style.left = Math.random() * 100 + 'vw';
+      particle.style.top = '-50px';
+      particle.style.animationDuration = (Math.random() * 2 + 2) + 's';
+      container.appendChild(particle);
+
+      setTimeout(() => particle.remove(), 4000);
+    }, i * 100);
+  }
+
+  setTimeout(() => container.remove(), 8000);
+}
+
+// ============ 照片球体 ============
+let sphereScene, sphereCamera, sphereRenderer;
+let spherePhotos = [];
+let sphereLoadedCount = 0;
+let sphereRotY = 0;
+let sphereRotX = 0;
+let isSphereDragging = false;
+let spherePrevMouse = { x: 0, y: 0 };
+
+function openSphere() {
+  document.getElementById('sphere-page').classList.add('show');
+  initSphere();
+}
+
+// closeSphere 函数已在顶部定义
+
+function initSphere() {
+  const container = document.getElementById('sphere-page');
+  const canvas = document.getElementById('sphere-canvas');
+  const size = Math.min(window.innerWidth * 0.6, window.innerHeight * 0.6);
+  canvas.width = size;
+  canvas.height = size;
+
+  sphereScene = new THREE.Scene();
+
+  sphereCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  sphereCamera.position.z = 8;
+
+  sphereRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  sphereRenderer.setSize(size, size);
+  sphereRenderer.setClearColor(0x000000, 0);
+
+  // 光照
+  const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+  sphereScene.add(ambient);
+
+  const point = new THREE.PointLight(0xffffff, 1);
+  point.position.set(5, 5, 5);
+  sphereScene.add(point);
+
+  // 球体几何体
+  const radius = 2.5;
+  const geometry = new THREE.SphereGeometry(radius, 64, 64);
+
+  // 加载所有图片作为材质
+  const textureLoader = new THREE.TextureLoader();
+  const totalCount = 29;
+
+  // 斐波那契球面分布
+  const phi = Math.PI * (3 - Math.sqrt(5));
+  const points = [];
+
+  for (let i = 0; i < totalCount; i++) {
+    const y = 1 - (i / (totalCount - 1)) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const theta = phi * i;
+    const x = Math.cos(theta) * r;
+    const z = Math.sin(theta) * r;
+    points.push(new THREE.Vector3(x * radius, y * radius, z * radius));
+  }
+
+  // 为每个点创建精灵图片
+  points.forEach((pos, idx) => {
+    const imgSrc = `images/sphere/s${idx + 1}.jpg`;
+    textureLoader.load(imgSrc, (texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+      const sprite = new THREE.Sprite(material);
+      sprite.position.copy(pos);
+      sprite.scale.set(1.5, 1.5, 1);
+      sprite.userData.imageIndex = idx;
+      sprite.userData.originalScale = 1.5;
+
+      sprite.onClick = () => showSphereImage(idx, imgSrc);
+      spherePhotos.push(sprite);
+      sphereScene.add(sprite);
+
+      sphereLoadedCount++;
+      document.getElementById('sphere-progress').textContent = `${sphereLoadedCount} / ${totalCount}`;
+    });
+  });
+
+  // 事件
+  canvas.addEventListener('mousedown', onSphereMouseDown);
+  canvas.addEventListener('mousemove', onSphereMouseMove);
+  canvas.addEventListener('mouseup', onSphereMouseUp);
+  canvas.addEventListener('click', onSphereClick);
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onSphereMouseDown(e.touches[0]); }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => { e.preventDefault(); onSphereMouseMove(e.touches[0]); }, { passive: false });
+  canvas.addEventListener('touchend', onSphereMouseUp);
+
+  animateSphere();
+}
+
+function onSphereMouseDown(e) {
+  isSphereDragging = true;
+  spherePrevMouse = { x: e.clientX, y: e.clientY };
+}
+
+function onSphereMouseMove(e) {
+  if (!isSphereDragging) return;
+  const deltaX = e.clientX - spherePrevMouse.x;
+  const deltaY = e.clientY - spherePrevMouse.y;
+  sphereRotY += deltaX * 0.01;
+  sphereRotX += deltaY * 0.01;
+  spherePrevMouse = { x: e.clientX, y: e.clientY };
+}
+
+function onSphereMouseUp() {
+  isSphereDragging = false;
+}
+
+function onSphereClick(e) {
+  if (isSphereDragging) return;
+
+  const rect = sphereRenderer.domElement.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  const y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+  const raycaster = new THREE.Raycaster();
+  raycaster.setFromCamera(new THREE.Vector2(x, y), sphereCamera);
+  const intersects = raycaster.intersectObjects(spherePhotos);
+
+  if (intersects.length > 0) {
+    const sprite = intersects[0].object;
+    if (sprite.userData.imageIndex !== undefined) {
+      showSphereImage(sprite.userData.imageIndex, `images/sphere/s${sprite.userData.imageIndex + 1}.jpg`);
+    }
+  }
+}
+
+function showSphereImage(index, src) {
+  document.getElementById('sphere-viewer-img').src = src;
+  document.getElementById('sphere-viewer').classList.add('show');
+}
+
+// closeSphereViewer 函数已在顶部定义
+
+function animateSphere() {
+  if (!sphereRenderer) return;
+  requestAnimationFrame(animateSphere);
+
+  // 自动旋转
+  if (!isSphereDragging) {
+    sphereRotY += 0.003;
+  }
+
+  // 更新照片位置
+  spherePhotos.forEach((photo, idx) => {
+    const phi = Math.PI * (3 - Math.sqrt(5));
+    const y = 1 - (idx / (spherePhotos.length - 1 || 1)) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const theta = phi * idx;
+
+    // 应用球面坐标旋转
+    const x = Math.cos(theta) * r;
+    const z = Math.sin(theta) * r;
+
+    // 旋转
+    const cosY = Math.cos(sphereRotY);
+    const sinY = Math.sin(sphereRotY);
+    const cosX = Math.cos(sphereRotX);
+    const sinX = Math.sin(sphereRotX);
+
+    const rx = x;
+    const ry = y * cosX - z * sinX;
+    const rz = x * sinY + z * cosY + y * sinX * sinY;
+
+    const radius = 2.5;
+    photo.position.set(rx * radius, ry * radius, rz * radius);
+
+    // 让精灵面向球心
+    photo.lookAt(0, 0, 0);
+  });
+
+  sphereRenderer.render(sphereScene, sphereCamera);
+}
+
+// 封面交互已在顶部DOMContentLoaded中绑定
+
+// closeMessage 函数已在顶部定义
+
+// ============ 场景拖拽旋转 ============
+function onMouseDown(e) {
+  isDragging = true;
+  previousMousePosition = { x: e.clientX, y: e.clientY };
+}
+
+function onMouseMove(e) {
+  if (!isDragging) return;
+
+  const deltaX = e.clientX - previousMousePosition.x;
+  const deltaY = e.clientY - previousMousePosition.y;
+
+  if (roomGroup) {
+    roomGroup.rotation.y += deltaX * 0.005;
+    roomGroup.rotation.x += deltaY * 0.003;
+    roomGroup.rotation.x = Math.max(-0.3, Math.min(0.3, roomGroup.rotation.x));
+  }
+
+  previousMousePosition = { x: e.clientX, y: e.clientY };
+}
+
+function onMouseUp() {
+  isDragging = false;
+}
+
+function onTouchStart(e) {
+  if (e.touches.length === 1) {
+    isDragging = true;
+    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }
+}
+
+function onTouchMove(e) {
+  if (!isDragging || e.touches.length !== 1) return;
+  e.preventDefault();
+
+  const deltaX = e.touches[0].clientX - previousMousePosition.x;
+  const deltaY = e.touches[0].clientY - previousMousePosition.y;
+
+  if (roomGroup) {
+    roomGroup.rotation.y += deltaX * 0.005;
+    roomGroup.rotation.x += deltaY * 0.003;
+    roomGroup.rotation.x = Math.max(-0.3, Math.min(0.3, roomGroup.rotation.x));
+  }
+
+  previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}
+
+function onTouchEnd() {
+  isDragging = false;
+}
+
+// ============ 窗口调整 ============
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// ============ 动画循环 ============
+function animate() {
+  requestAnimationFrame(animate);
+
+  // 猫咪呼吸动画
+  if (roomGroup) {
+    const time = Date.now() * 0.002;
+    
+    // 查找猫咪
+    roomGroup.traverse((child) => {
+      if (child.userData && child.userData.type === 'cat') {
+        // 轻微上下浮动
+        child.position.y = 1.3 + Math.sin(time) * 0.02;
+        
+        // 呼吸效果
+        child.scale.y = 0.5 + Math.sin(time * 1.5) * 0.02;
+      }
+      
+      // 提示环动画
+      if (child.userData && child.userData.ring) {
+        const ring = child.userData.ring;
+        ring.rotation.z += 0.02;
+        ring.material.opacity = 0.4 + Math.sin(time * 2) * 0.2;
+      }
+    });
+  }
+
+  renderer.render(scene, camera);
+}
+
+
+// ============ 启动完成 ============
+// Three.js已通过异步方式加载并调用init()
+</script>
+</body>
+</html>
